@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#1743c4">
+<meta name="description" content="Formulário para avaliar os diários de campo de um estagiário por vez, com 7 critérios, nota de 3,00, desconto por atividade sem registro e devolutiva em PDF. Funciona no navegador e guarda os dados somente no aparelho.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231743c4'/%3E%3Cpath d='M18 33l9 9 19-21' fill='none' stroke='white' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Avaliação Diários de Campo Estágio</title>
+<style>
+:root{
+  --bg:#f3f5f8; --surface:#ffffff; --text:#111722; --muted:#465162; --line:#c4ccd8;
+  --accent:#1743c4; --accent-ink:#ffffff; --accent-soft:#e3ebff; --focus:#e08a00;
+  --ok:#14683a; --warn-bg:#fff1d6; --warn-line:#b26b00; --warn-ink:#4a2c00;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0d1218; --surface:#171d26; --text:#f3f6fa; --muted:#b7c2d1; --line:#3b4657;
+    --accent:#86a8ff; --accent-ink:#0a1020; --accent-soft:#1c2a4e; --focus:#ffb534;
+    --ok:#5fd18b; --warn-bg:#3a2a08; --warn-line:#e0a03a; --warn-ink:#ffe2b0;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3{line-height:1.25;margin:0}
+h1{font-size:1.45rem}
+
+.lv-exc{--lv:#14683a}.lv-bom{--lv:#6b7410}.lv-reg{--lv:#946200}.lv-insuf{--lv:#c1351f}.lv-ausente{--lv:#8f1239}.lv-na{--lv:#5d6675}
+
+/* Barra superior */
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 12px 0}
+.topbar-row{display:flex;align-items:center;gap:12px;max-width:860px;margin:0 auto;padding-bottom:6px}
+.menu-btn{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:0 10px;border:2px solid var(--line);border-radius:12px;background:var(--surface);font-weight:600;font-size:.9rem;white-space:nowrap}
+.menu-btn svg{width:20px;height:20px;flex:none}
+.stats{margin-left:auto;display:flex;gap:10px;text-align:right;white-space:nowrap}
+.stat .lbl{display:block;font-size:.66rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);line-height:1.1}
+.stat strong{font-size:1.12rem;font-variant-numeric:tabular-nums}
+.stat small{font-size:.74rem;color:var(--muted)}
+.bar{height:6px;background:var(--line);margin:0 -12px}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+
+main{max-width:860px;margin:0 auto;padding:16px 12px 120px}
+main.sec{padding-bottom:max(120px,calc(100vh - 200px))}
+
+/* Seções */
+.stepper{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 10px}
+@media (min-width:640px){.stepper{grid-template-columns:repeat(11,1fr)}}
+.step{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;padding:4px 2px;border:2px solid var(--line);border-radius:10px;background:var(--surface);line-height:1.15}
+.step b{font-size:1.1rem}
+.step.txt b{font-size:.8rem}
+.step small{font-size:.7rem;color:var(--muted);min-height:.9rem}
+.step[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft)}
+.step.done{border-color:var(--ok)}
+.step.done small{color:var(--ok);font-weight:700}
+.status{margin:0 0 14px;font-size:.88rem;color:var(--muted)}
+.status.warn{color:var(--warn-ink);background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:8px 10px}
+
+.sechead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin:6px 0 6px}
+.sechead h2{font-size:1.45rem}
+.secmeta{font-size:.95rem;color:var(--muted)}
+.secmeta strong{color:var(--text);font-size:1.15rem;font-variant-numeric:tabular-nums}
+.hint{margin:0 0 14px;font-size:.92rem;color:var(--muted)}
+
+/* Cartões de critério */
+.card{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:14px;margin:0 0 14px;scroll-margin-top:90px}
+.card.rated{border-left-color:var(--lv)}
+.card.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--focus)}100%{box-shadow:0 0 0 0 transparent}}
+.card-top{display:flex;gap:10px;align-items:flex-start}
+.code{flex:none;display:inline-flex;justify-content:center;min-width:2.8rem;padding:2px 8px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-variant-numeric:tabular-nums}
+.crit{margin:0;font-size:1.03rem}
+.ctitle{margin:0;font-weight:700;overflow-wrap:anywhere}
+.cdesc{margin:4px 0 0;font-size:.95rem;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.card-val{margin:8px 0 0;font-size:.88rem;color:var(--muted)}
+.opts{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;margin-top:12px}
+.opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:54px;padding:6px 2px;border:2px solid var(--line);border-top:6px solid var(--lv);border-radius:10px;background:var(--surface);font-weight:600;font-size:.8rem;line-height:1.2;text-align:center}
+.opt-pct{font-size:.76rem;font-weight:500;color:var(--muted)}
+.opt{grid-column:span 4;overflow-wrap:anywhere}
+.opt:nth-child(n+4){grid-column:span 6}
+.opt[aria-checked="true"]{background:var(--lv);border-color:var(--lv);color:#fff}
+.opt[aria-checked="true"] .opt-pct{color:#fff;font-weight:700}
+.opt[aria-checked="true"] .opt-pct::before{content:"\2713\00a0"}
+.opts .opt.opt-na,.opts .opt.opt-na:nth-child(n+4){grid-column:1/-1;min-height:46px;flex-direction:row;gap:8px;flex-wrap:wrap}
+.napanel{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.napanel.on{border-color:#5d6675;border-left-color:#5d6675}
+.napanel p{margin:0 0 10px;font-size:.92rem;color:var(--muted)}
+.napanel p:last-child{margin-bottom:0}
+.napanel .btn{width:100%;border-color:#5d6675}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.pts{font-size:.95rem;color:var(--muted)}
+.pts b{color:var(--text);font-size:1.05rem}
+.obs-toggle{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--surface);font-weight:600;font-size:.92rem}
+.obs{scroll-margin-bottom:110px}
+.reset-row{margin:8px 0 0}
+.reset-row .btn{width:100%}
+.card.current{outline:3px solid var(--accent);outline-offset:2px}
+.obs{margin-top:10px}
+.obs label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+textarea,input[type=text],input[type=date]{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}
+textarea{min-height:88px;resize:vertical}
+
+/* Dados */
+.lead{margin:6px 0 16px;color:var(--muted)}
+.field{margin:0 0 14px}
+.field label{display:block;font-weight:600;margin-bottom:4px}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:6px 0 14px}
+.note p{margin:0 0 8px}
+.scale{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--lv);color:#fff;font-size:.85rem;font-weight:600}
+
+/* Navegação inferior */
+.bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.bottomnav .inner{display:flex;gap:10px;max-width:860px;margin:0 auto}
+.btn{min-height:52px;padding:0 16px;border:2px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--text);font-weight:700}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.bottomnav .btn{flex:1}
+.bottomnav .btn.primary{flex:1.7}
+
+/* Resumo */
+.finals{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0 14px}
+@media (min-width:620px){.finals{grid-template-columns:1fr 1fr}}
+.final-box{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;background:var(--surface);border:2px solid var(--accent);border-radius:14px;padding:14px;margin:0}
+.final-box .big{font-size:2.4rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.final-box .of{color:var(--muted)}
+.ident{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0}
+.ident dt{font-weight:700}
+.ident dd{margin:0;overflow-wrap:anywhere}
+table.sum{width:100%;border-collapse:collapse;margin:0 0 18px;background:var(--surface)}
+table.sum th,table.sum td{padding:8px 10px;border:1px solid var(--line);text-align:left}
+table.sum td.n,table.sum th.n{text-align:right;font-variant-numeric:tabular-nums}
+table.sum tfoot td{font-weight:800}
+.rsec{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:20px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--text)}
+.rsec h3{font-size:1.1rem}
+.crow{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px;break-inside:avoid}
+.crow .ct{margin:0 0 6px}
+.crow .ct b{margin-right:6px}
+.crow .cres{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.crow .cobs{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chip.none{background:#5d6675}
+.jump{border:0;background:none;padding:0;color:var(--accent);font-weight:700;text-decoration:underline}
+.nojs-note{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:12px;padding:14px 16px;margin:8px 0 14px;line-height:1.5}
+.nojs-note h2{margin:0 0 8px;font-size:1.15rem}
+.nojs-note p{margin:0 0 8px}
+.nojs-note p:last-child{margin-bottom:0}
+.missing{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:12px;padding:10px 12px;margin:0 0 14px}
+.actions{display:grid;grid-template-columns:1fr;gap:10px;margin:20px 0 0}
+@media (min-width:560px){.actions{grid-template-columns:1fr 1fr}}
+.actions .wide{grid-column:1/-1}
+
+/* Painel de avaliações salvas */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(5,10,20,.55);display:flex;justify-content:center}
+.panel{width:100%;max-width:680px;height:100%;overflow:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.panel-head h2{font-size:1.35rem}
+.saved{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}
+.saved.current{border:2px solid var(--accent)}
+.saved h3{font-size:1.05rem;overflow-wrap:anywhere}
+.saved p{margin:2px 0 8px;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+.saved .row{display:flex;gap:8px}
+.saved .row .btn{flex:1;min-height:46px}
+.btn.danger{border-color:#b91c1c;color:#b91c1c}
+@media (prefers-color-scheme:dark){.btn.danger{border-color:#ff8a8a;color:#ff8a8a}}
+.panel-tools{display:grid;gap:8px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:90vw;background:#111722;color:#fff;padding:10px 16px;border-radius:12px;font-size:.95rem;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+
+@media (max-width:399px){.opt{font-size:.74rem;padding:6px 1px}.stat strong{font-size:1rem}.stat small{font-size:.66rem}.stats{gap:8px}}
+@media (max-width:379px){.menu-btn span{display:none}.menu-btn{padding:0 12px}#topSecMax{display:none}}
+@media (min-width:400px){.opt{font-size:.82rem}}
+@media (min-width:520px){.opt{font-size:.92rem}}
+@media (min-width:760px){
+  .opts{grid-template-columns:repeat(5,1fr)}
+  .opt,.opt:nth-child(n+4){grid-column:auto}
+  .opt{font-size:.95rem}
+}
+@media (max-width:349px){
+  .menu-btn span{display:none}
+  .menu-btn{padding:0 12px}
+  .bottomnav .btn{font-size:.92rem;padding:0 8px}
+}
+@media (max-width:299px){
+  .opts{grid-template-columns:repeat(2,1fr)}
+  .opt,.opt:nth-child(n+4){grid-column:auto}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Impressão e PDF */
+@media print{
+  :root{--bg:#fff;--surface:#fff;--text:#000;--muted:#222;--line:#8a8a8a;--accent:#000;--accent-ink:#fff}
+  @page{size:A4;margin:14mm}
+  html,body{background:#fff}
+  body{font-size:11pt;line-height:1.4}
+  .topbar,.bottomnav,.no-print,.overlay,.toast{display:none!important}
+  main{max-width:none;padding:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .final-box{border:2px solid #000}
+  .crow,.rsec,table.sum tr{break-inside:avoid}
+  .rsec{break-after:avoid}
+}
+
+/* Diários de campo */
+.stepper,.stepper.s3{grid-template-columns:repeat(3,1fr)}
+.who{margin:2px 0 8px;font-size:1.3rem;overflow-wrap:anywhere}
+.apptitle{margin:0 0 12px}
+.auto{margin:0;padding:8px 10px;border-left:4px solid var(--accent);border-radius:0 8px 8px 0;background:var(--accent-soft);font-size:.92rem;overflow-wrap:anywhere}
+.auto b{display:block;font-size:.8rem}
+.opts+.auto{margin-top:10px}
+select{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+input[type=number]{width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.two{display:grid;grid-template-columns:1fr;gap:0 12px}
+@media (min-width:520px){.two{grid-template-columns:1fr 1fr}}
+.probs{margin:12px 0 0;display:grid;gap:6px}
+.probs>p{margin:0;font-size:.85rem;font-weight:600;color:var(--muted)}
+.pchip{display:flex;align-items:flex-start;gap:10px;width:100%;min-height:46px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--surface);text-align:left;font-size:.95rem;line-height:1.3}
+.pchip i{flex:none;width:20px;height:20px;border:2px solid var(--muted);border-radius:5px;font-style:normal;line-height:16px;text-align:center;font-weight:800}
+.pchip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.pchip[aria-pressed="true"] i{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.pchip[aria-pressed="true"] i::before{content:"\2713"}
+.probs>.auto{font-weight:400;font-size:.92rem;color:var(--text)}
+.probs>.auto b{font-weight:700}
+.calib{margin:6px 0 0;font-size:.9rem;font-weight:600}
+.result{margin:6px 0 0;font-weight:700}
+.prev{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.prev h3{font-size:1.02rem;margin:0 0 6px}
+.prev h4{margin:10px 0 2px;font-size:.92rem}
+.prev p{margin:0 0 6px;overflow-wrap:anywhere;white-space:pre-wrap}
+.tablewrap{overflow-x:auto}
+</style>
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <div class="topbar-row">
+    <button type="button" class="menu-btn" id="btnMenu" aria-haspopup="dialog" aria-label="Lista de estagiários">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Alunos</span>
+    </button>
+    <div class="stats">
+      <div class="stat"><span class="lbl">Qualidade</span><strong id="topQ">0,00</strong></div>
+      <div class="stat"><span class="lbl">Nota final</span><strong id="topFinal">0,00</strong> <small id="topOf">/ 3,00</small></div>
+    </div>
+  </div>
+  <div class="bar" role="progressbar" aria-label="Critérios avaliados" aria-valuemin="0" aria-valuemax="7" id="progBar"><i id="progFill"></i></div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="nojs-note" role="status">
+    <h2>Este formulário precisa de JavaScript para funcionar</h2>
+    <p>Abra o arquivo em um navegador comum (Chrome, Edge, Firefox ou Safari). Pré-visualizações de e-mail ou de aplicativos de arquivos costumam bloquear o preenchimento.</p>
+  </div>
+</main>
+
+<footer class="bottomnav" id="bottomnav">
+  <div class="inner">
+    <button type="button" class="btn" id="btnPrev">Anterior</button>
+    <button type="button" class="btn primary" id="btnNext">Próxima</button>
+  </div>
+</footer>
+
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+  <div class="panel" id="panel"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="fileIn" accept=".json,.pdf,application/json,application/pdf" hidden>
+
+<script>
+(function(){
+'use strict';
+var APP='dc-enc1', KEY='diariosCampoEnc1.v1', TITLE='Avaliação Diários de Campo Estágio';
+var CRIT=[{"t": "Registro do que aconteceu", "v": 80, "d": "Situa local, pessoas e atividade e relata os momentos em sequência, com ações e falas que permitem reconstituir a cena, na medida certa.", "s": "A descrição está bem redigida, se preocupando em situar o leitor e permite visualizar o que aconteceu em uma sequência lógica.", "p": [["Resumiu temas sem mostrar a cena", "Teria sido importante registrar quem fez ou disse o quê, em que ordem e como os outros reagiram. Expressões como, por exemplo, \"houve interação\", \"foi abordado o tema\" ou \"os participantes compartilharam experiências\" poderiam dar lugar ao que foi visto e ouvido."], ["Excesso de detalhe, sem seleção", "O ideal seria selecionar o que se relaciona ao objetivo do dia. Um registro técnico é completo no que importa e enxuto no restante."], ["Faltou contexto (local, presentes, atividade)", "Caberia abrir o registro informando onde, quem estava presente e qual era a atividade."]]}, {"t": "Fato separado de interpretação", "v": 50, "d": "Descrição objetiva e impessoal; fala literal entre aspas; conclusões, opiniões e sentimentos somente em Impressões.", "s": "A Descrição é objetiva e deixa as interpretações para a seção própria.", "p": [["Conclusão ou juízo dentro da Descrição", "Na Descrição, seria preferível ficar no que foi possível observar. Formulações como, por exemplo, \"demonstrou interesse\", \"bom manejo\" ou \"mostrou-se resistente\" poderiam ser substituídas pelo que a pessoa fez ou disse."], ["1ª pessoa ou sentimento na Descrição", "A Descrição ficaria melhor em 3ª pessoa, com sentimentos e opiniões reservados para Impressões."], ["Fala literal e relato indireto misturados", "As aspas deveriam ficar restritas à fala literal; no relato indireto, caberia indicar quem informou (\"segundo P1\")."]]}, {"t": "Sigilo e cuidado ético", "v": 30, "d": "Pessoas atendidas, familiares e entrevistados sem identificação; dado sensível somente quando necessário; apontamentos sobre profissionais e instituição com cuidado.", "s": "Protege a identidade das pessoas e trata os dados sensíveis com cuidado.", "p": [["Nome de pessoa atendida ou de familiar", "O correto seria usar somente código (P1, P2), pois nome em registro quebra o sigilo."], ["Nome de profissional ou participante no texto", "No corpo do registro, caberia identificar as pessoas por código (P1, P2)."], ["Dado sensível desnecessário ou julgamento sem base", "Seria recomendável registrar só o que serve ao objetivo e, ao apontar uma conduta, descrever o fato que sustenta o apontamento."]]}, {"t": "Objetivos e desafios", "v": 30, "d": "Objetivo próprio de cada dia, com alcance justificado por fatos; desafios concretos, com a solução ou o motivo de não resolver.", "s": "Define o objetivo do dia, avalia o alcance com fatos e diz como lidou com os desafios.", "p": [["Objetivo genérico ou repetido entre diários", "Cada dia pediria um objetivo próprio. Um parágrafo que serve para qualquer data fica genérico."], ["Alcance do objetivo ausente ou sem justificativa", "Teria sido importante dizer se o objetivo foi atingido (total, parcial ou não) e apontar o fato que mostra isso."], ["Desafios sem solução, motivo ou relação com o dia", "Cada desafio poderia vir acompanhado do que foi feito, ou do motivo que impediu a solução."]]}, {"t": "Impressões e aprendizados próprios", "v": 40, "d": "Impressões concretas sobre ambiente, público, colegas e si, ligadas a situações do dia; aprendizados específicos, com voz própria.", "s": "Traz percepções próprias, ligadas a situações concretas, e aprendizados identificáveis.", "p": [["Frases genéricas, que serviriam a qualquer estágio", "Frases como, por exemplo, \"experiência enriquecedora\", \"foi muito importante para a formação\" ou \"foi possível compreender melhor a atuação do psicólogo\" poderiam dar lugar ao que aconteceu, ao que isso provocou e ao que levaria você a fazer diferente."], ["Repete a Descrição sem refletir", "Seria interessante retomar o fato em uma frase e avançar para o que você pensou e sentiu diante dele."], ["Quase nada sobre a própria atuação", "Caberia registrar também suas reações e condutas: o que funcionou e o que poderia ser feito de outro modo."]]}, {"t": "Fenômeno, hipótese e literatura", "v": 40, "d": "Um fenômeno observado e delimitado, hipótese explicativa e fonte científica que trata dele, articulada ao ocorrido; citação com referência correspondente.", "s": "Analisa um fenômeno observado, propõe hipótese e a articula com fonte pertinente.", "p": [["Fenômeno vago ou sem hipótese", "O ideal seria delimitar um comportamento ou situação observada e propor uma explicação para o que pode ter ocorrido."], ["Fonte solta, sem ligação com o fenômeno", "A fonte renderia mais se fosse usada para explicar o fato: o que o autor afirma e como isso se aplica (ou deixa de se aplicar) ao que foi visto."], ["Citação sem referência (ou o inverso)", "Antes da entrega, conviria conferir cada citação na lista de referências e ter lido a fonte citada."]]}, {"t": "Clareza, revisão e normas", "v": 30, "d": "Compreensível na primeira leitura; frases e parágrafos de bom tamanho; revisado; identificação e seções completas; ABNT.", "s": "Texto claro, revisado e organizado conforme o modelo.", "p": [["Frases longas, emendadas ou confusas", "Frases com uma ideia cada facilitariam a leitura. Ler em voz alta ajudaria a perceber o que poderia ser dividido."], ["Falta de revisão (ortografia, concordância)", "Uma revisão antes da entrega faria diferença, pois erros em documento técnico reduzem a confiança no que está sendo relatado."], ["Identificação, data ou seção incompleta", "Todos os campos e seções deveriam estar preenchidos, já que um registro sem data ou autoria perde valor documental."], ["ABNT em citações ou referências", "As normas NBR 10520:2023 e NBR 6023:2018 deveriam orientar o texto: na citação, só a inicial do sobrenome em maiúscula; na referência, título da obra ou do periódico em negrito."]]}], CALIB="Calibragem: nome de pessoa atendida ou de familiar = Insuficiente; só nome de profissional = Regular.", ALERT="Será importante conversar com o professor sobre a autoria dos registros.";
+var LEVELS=[
+ {k:'E',label:'Excelente',pct:100,cls:'exc'},
+ {k:'B',label:'Bom',pct:80,cls:'bom'},
+ {k:'R',label:'Regular',pct:60,cls:'reg'},
+ {k:'I',label:'Insuficiente',pct:30,cls:'insuf'},
+ {k:'A',label:'Ausente',pct:0,cls:'ausente'}];
+var LV={}; LEVELS.forEach(function(l){LV[l.k]=l;});
+var N=CRIT.length, MAXPTS=CRIT.reduce(function(t,c){return t+c.v;},0);
+var LETTERS='abcd';
+var ORDER=['dados','crit','resumo'];
+var FOOT='Por que isso importa: registrar é rotina da profissão. Nos documentos psicológicos, a Resolução CFP nº 06/2019 pede redação precisa, objetiva e impessoal, com proteção do sigilo. O diário de campo é o treino dessa habilidade.';
+
+function $(s,r){return (r||document).querySelector(s);}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function fmt(c){return (c/100).toFixed(2).replace('.',',');}
+function p2(n){return (n<10?'0':'')+n;}
+function todayISO(){var d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
+function slug(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);}
+function int(v){var s=String(v==null?'':v).trim();return /^\d{1,3}$/.test(s)?Number(s):null;}
+function rnd(num,den){return den>0?Math.floor((2*num+den)/(2*den)):0;}
+function obsLine(s){s=String(s).trim();return s.charAt(0)==='>'?s:'> '+s;}
+function lowerFirst(s){return s.charAt(0).toLowerCase()+s.slice(1);}
+
+/* Armazenamento */
+var store={current:null,items:{}};
+var storageOk=true, saveTimer=null, seq=0;
+function str(v,n){return typeof v==='string'||typeof v==='number'?String(v).slice(0,n||300):'';}
+function normEval(x){
+  x=x&&typeof x==='object'?x:{};
+  var id=typeof x.id==='string'&&/^[A-Za-z0-9_-]{1,60}$/.test(x.id)?x.id:'a'+Date.now().toString(36)+(seq++).toString(36)+Math.random().toString(36).slice(2,6);
+  var ev={id:id,ordem:typeof x.ordem==='number'?x.ordem:1000+seq++,disc:str(x.disc,160),prof:str(x.prof,120),nome:str(x.nome,120),local:str(x.local,120),
+    esperadas:str(x.esperadas,3),ausentes:str(x.ausentes,3),datas:str(x.datas,400),olEsp:str(x.olEsp,3),olAus:str(x.olAus,3),olDatas:str(x.olDatas,200),atraso:str(x.atraso,3),olAtraso:str(x.olAtraso,3),aviso:str(x.aviso,600),
+    ratings:{},probs:{},obsc:{},obs:str(x.obs,4000),autoria:x.autoria===true,
+    view:ORDER.indexOf(x.view)>=0?x.view:'dados',cur:int(x.cur)!==null&&int(x.cur)<N?int(x.cur):0,
+    updated:typeof x.updated==='number'?x.updated:Date.now()};
+  CRIT.forEach(function(c,i){
+    var r=x.ratings&&x.ratings[i];if(Object.prototype.hasOwnProperty.call(LV,r)){ev.ratings[i]=r;}
+    var o=x.obsc&&x.obsc[i];if(typeof o==='string'&&o){ev.obsc[i]=o.slice(0,2000);}
+    c.p.forEach(function(p,j){var k=i+LETTERS.charAt(j);if(x.probs&&x.probs[k]===true){ev.probs[k]=true;}});
+  });
+  return ev;
+}
+function loadStore(){
+  try{
+    var raw=window.localStorage.getItem(KEY);
+    if(raw){
+      var d=JSON.parse(raw);
+      Object.keys(d.items||{}).forEach(function(k){var ev=normEval(d.items[k]);store.items[ev.id]=ev;});
+      store.current=d.current;
+    }
+  }catch(e){storageOk=false;}
+}
+function saveNow(){
+  clearTimeout(saveTimer);saveTimer=null;
+  try{window.localStorage.setItem(KEY,JSON.stringify(store));storageOk=true;}
+  catch(e){storageOk=false;}
+  refreshStatus();
+}
+function queueSave(){var ev=cur();if(ev){ev.updated=Date.now();}clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400);}
+function cur(){return store.items[store.current];}
+function list(){return Object.keys(store.items).map(function(k){return store.items[k];}).sort(function(a,b){return a.ordem-b.ordem;});}
+function hasWork(ev){return !!(Object.keys(ev.ratings).length||Object.keys(ev.probs).length||Object.keys(ev.obsc).length||ev.obs.trim()||ev.autoria);}
+function isBlank(ev){return !ev.nome&&!hasWork(ev);}
+function addEval(){var b=cur()||list()[0]||{};var ev=normEval({disc:b.disc,prof:b.prof,ordem:list().reduce(function(m,x){return Math.max(m,x.ordem);},0)+1});store.items[ev.id]=ev;store.current=ev.id;return ev;}
+
+/* Cálculo, em centésimos */
+function calc(ev){
+  var got=0,n=0,pend=[];
+  CRIT.forEach(function(c,i){
+    var r=ev.ratings[i];
+    if(r){got+=c.v*LV[r].pct;n++;}else{pend.push(i);}
+  });
+  var q=Math.round(got/100),e=int(ev.esperadas),a=int(ev.ausentes),te=int(ev.olEsp),ta=int(ev.olAus),la=int(ev.atraso),lt=int(ev.olAtraso);
+  /* Observação livre pesa metade e entrega com atraso vale metade: a conta é feita em quartos de unidade. */
+  var semE=(a>0||la>0)&&!(e>0),semT=(ta>0||lt>0)&&!(te>0),applies=!semE&&!semT&&(a>0||ta>0||la>0||lt>0);
+  var num=applies?Math.max(0,4*(e||0)+2*(te||0)-4*(a||0)-2*(ta||0)-2*(la||0)-(lt||0)):1,den=applies?4*(e||0)+2*(te||0):1;
+  var fin=applies?rnd(q*num,den):q;
+  var nprob=Object.keys(ev.probs).length;
+  return {q:q,n:n,pend:pend,done:n===N,applies:applies,keep:Math.round(100*num/den),fin:fin,disc:q-fin,e:e,a:a,te:te,ta:ta,la:la,lt:lt,semE:semE,semT:semT,nprob:nprob};
+}
+function absenceText(ev,c){
+  var d=ev.datas.trim(),od=ev.olDatas.trim(),peso=' Aqui, cada ausência pesa na proporção do que faltou.';
+  var cfp=' Registrar é obrigação profissional (Resolução CFP nº 001/2009), também em campo de estágio (art. 3º).';
+  var local=c.a>0?(c.ta>0?'Atividades no local sem registro: ':'Atividades sem registro: ')+c.a+' de '+c.e+(d?' ('+d+')':'')+'.'+cfp:'';
+  var falta='';
+  if(c.ta>0){falta=(local?local+' ':'')+'Observações livres sem registro: '+c.ta+' de '+c.te+(od?' ('+od+')':'')+'. Cada observação livre tem metade do peso de uma atividade no local.'+peso;}
+  else if(local){falta=local+peso;}
+  var tarde=[];
+  if(c.la>0){tarde.push(c.la+' de '+c.e+(c.e>1?' atividades':' atividade')+' no local');}
+  if(c.lt>0){tarde.push(c.lt+' de '+c.te+(c.te>1?' observações livres':' observação livre'));}
+  if(tarde.length){falta+=(falta?' ':'')+'Registros entregues com atraso: '+tarde.join(' e ')+'. Cada um vale metade da entrega.';}
+  return falta;
+}
+function strengthText(c,r){return r==='B'?'Em geral, '+lowerFirst(c.s):c.s;}
+function strengths(ev){
+  var out=[];
+  CRIT.forEach(function(c,i){
+    var r=ev.ratings[i];
+    if(r==='E'||r==='B'){out.push(strengthText(c,r));}
+  });
+  return out;
+}
+function changes(ev){
+  var out=[];
+  CRIT.forEach(function(c,i){
+    var lines=[];
+    c.p.forEach(function(p,j){if(ev.probs[i+LETTERS.charAt(j)]){lines.push('> '+p[1]);}});
+    if(ev.obsc[i]&&ev.obsc[i].trim()){lines.push(obsLine(ev.obsc[i]));}
+    if(lines.length){out.push({t:(i+1)+'. '+c.t,lines:lines});}
+  });
+  return out;
+}
+function generalObs(ev){
+  var t=ev.obs.trim();
+  if(ev.autoria){t+=(t?'\n':'')+'> '+ALERT;}
+  return t;
+}
+
+/* Telas */
+function stepperHTML(ev,c){
+  var items=[['dados','Aluno',ev.nome?'ok':''],['crit','Critérios',c.n+' de '+N],['resumo','Resumo','']];
+  var view=ev.view;
+  return items.map(function(x){
+    var done=(x[0]==='crit'&&c.done)||(x[0]==='dados'&&!!ev.nome);
+    return '<button type="button" class="step txt'+(done?' done':'')+'" data-view="'+x[0]+'"'+(view===x[0]?' aria-current="step"':'')+'><b>'+x[1]+'</b><small>'+x[2]+'</small></button>';
+  }).join('');
+}
+function headHTML(ev){
+  return '<h1 class="apptitle">'+esc(TITLE)+'</h1><nav class="stepper s3" id="stepper" aria-label="Etapas"></nav><p class="status" id="status" role="status"></p>';
+}
+function field(id,label,val,type,extra){
+  return '<div class="field"><label for="f-'+id+'">'+label+'</label><input type="'+type+'" id="f-'+id+'" data-f="'+id+'" value="'+esc(val)+'" '+(extra||'')+'></div>';
+}
+function resultText(ev){
+  var c=calc(ev);
+  if(c.semE){return 'Informe as atividades que pedem diário para o desconto valer.';}
+  if(c.semT){return 'Informe as observações livres previstas para o desconto valer.';}
+  if(!c.applies){return 'Sem desconto: a nota final é a nota de qualidade.';}
+  return c.keep>0?'Permanece '+c.keep+'% da nota de qualidade.':'A nota final fica zerada.';
+}
+function autoHTML(title,text,extra){return '<p class="auto"'+(extra||'')+'><b>'+esc(title)+'</b>'+esc(text)+'</p>';}
+function absenceAuto(ev){var c=calc(ev);return c.applies?autoHTML('O aluno vai ler:',absenceText(ev,c)):'';}
+function tplDados(ev){
+  var h=headHTML(ev);
+  if(isBlank(ev)){
+    h+='<div class="note"><p><strong>Já começou esta avaliação em outro aparelho?</strong> Abra o arquivo .json ou o PDF gerado por esta página. Se for uma avaliação nova, preencha os campos abaixo.</p><button type="button" class="btn" data-act="import">Abrir avaliação (.json ou .pdf)</button></div>';
+  }
+  h+='<h2 class="who">'+(ev.nome?esc(ev.nome):'Novo estagiário(a)')+'</h2>';
+  h+=field('disc','Disciplina',ev.disc,'text','placeholder="Nome do estágio"')+field('prof','Professor(a) orientador(a)',ev.prof,'text');
+  h+=field('nome','Estagiário(a)',ev.nome,'text','autocomplete="off"')+field('local','Local',ev.local,'text');
+  h+='<div class="note"><p><strong>Registros produzidos</strong> (pela ficha de frequência)</p>';
+  if(ev.aviso){h+='<p class="status warn">'+esc(ev.aviso)+'</p>';}
+  h+='<div class="two">'+field('esperadas','Atividades no local que pedem diário',ev.esperadas,'number','min="0" inputmode="numeric"')+field('ausentes','Atividades no local sem registro',ev.ausentes,'number','min="0" inputmode="numeric"')+'</div>';
+  h+=field('datas','Datas sem registro (saem na devolutiva)',ev.datas,'text');
+  h+='<div class="two">'+field('olEsp','Observações livres previstas',ev.olEsp,'number','min="0" inputmode="numeric"')+field('olAus','Observações livres sem registro',ev.olAus,'number','min="0" inputmode="numeric"')+'</div>';
+  h+=field('olDatas','Datas das observações livres sem registro',ev.olDatas,'text');
+  h+='<div class="two">'+field('atraso','Atividades no local entregues com atraso',ev.atraso,'number','min="0" inputmode="numeric"')+field('olAtraso','Observações livres entregues com atraso',ev.olAtraso,'number','min="0" inputmode="numeric"')+'</div>';
+  h+='<p class="hint">Cada observação livre pesa metade de uma atividade no local. Sem observação livre no estágio, deixe em branco.</p>';
+  h+='<p class="hint">Registro entregue com atraso vale metade da entrega. Conte-o só nos campos de atraso, fora dos campos "sem registro".</p>';
+  h+='<p class="result" id="result">'+resultText(ev)+'</p><div id="absAuto">'+absenceAuto(ev)+'</div></div>';
+  h+='<p class="hint">Avalie os critérios só pelos diários entregues. A falta de registro é descontada à parte.</p>';
+  h+='<ul class="scale note">'+[['exc','Excelente','100%','atende em praticamente todos os diários'],['bom','Bom','80%','falhas pontuais, em poucos'],['reg','Regular','60%','falha repetida em cerca de metade'],['insuf','Insuficiente','30%','falha na maioria, ou grave'],['ausente','Ausente','0%','não fez']].map(function(x){return '<li class="lv-'+x[0]+'"><span class="chip">'+x[1]+' '+x[2]+'</span> '+x[3]+'</li>';}).join('')+'</ul>';
+  return h;
+}
+function cardHTML(ev,i){
+  var c=CRIT[i],r=ev.ratings[i];
+  var h='<section class="card'+(r?' rated lv-'+LV[r].cls:'')+(ev.cur===i?' current':'')+'" data-i="'+i+'" id="card-'+i+'" aria-labelledby="ct-'+i+'">';
+  h+='<div class="card-top"><span class="code">'+(i+1)+'</span><div><h3 class="crit" id="ct-'+i+'">'+esc(c.t)+' <small>('+fmt(c.v)+')</small></h3><p class="cdesc">Excelente: '+esc(c.d)+'</p>'+(i===2?'<p class="calib">'+esc(CALIB)+'</p>':'')+'</div></div>';
+  h+='<div class="opts" role="radiogroup" aria-label="Nível de '+esc(c.t)+'">'+LEVELS.map(function(l){
+    return '<button type="button" class="opt lv-'+l.cls+'" role="radio" aria-checked="'+(r===l.k)+'" data-lv="'+l.k+'"><span>'+l.label+'</span><span class="opt-pct">'+l.pct+'%</span></button>';}).join('')+'</div>';
+  if(r==='E'||r==='B'){h+=autoHTML('O aluno vai ler em "Continue assim:"',strengthText(c,r));}
+  h+='<div class="probs"><p>Pontos críticos que o aluno precisa ler</p>'+c.p.map(function(p,j){
+    var k=i+LETTERS.charAt(j);
+    return '<button type="button" class="pchip" data-prob="'+k+'" aria-pressed="'+!!ev.probs[k]+'"><i></i><span>'+esc(p[0])+'</span></button>'+autoHTML('O aluno vai ler em "Redobre a atenção":',p[1],' data-auto="'+k+'"'+(ev.probs[k]?'':' hidden'));}).join('')+'</div>';
+  var open=!!ev.obsc[i];
+  h+='<div class="card-foot"><span class="pts">'+(r?'<b>'+fmt(Math.round(c.v*LV[r].pct/100))+'</b> de '+fmt(c.v):'Sem nível')+'</span>'+(open?'':'<button type="button" class="obs-toggle">+ Observação</button>')+'</div>';
+  h+='<div class="obs"'+(open?'':' hidden')+'><label for="o-'+i+'">Observação deste critério</label><textarea id="o-'+i+'" data-obsc="'+i+'">'+esc(ev.obsc[i]||'')+'</textarea></div>';
+  return h+'</section>';
+}
+function countText(n){return n+(n===1?' ponto crítico marcado':' pontos críticos marcados')+(n>5?'. O ideal são 3 a 5, para o aluno enxergar a prioridade.':'.');}
+function tplCrit(ev){
+  var c=calc(ev),h=headHTML(ev)+'<h2 class="who">'+esc(ev.nome||'Sem nome')+'</h2>';
+  h+='<div class="note"><p><strong>As suas marcações geram textos automáticos para o aluno.</strong> Excelente ou Bom geram um ponto forte em "Continue assim:". Cada ponto crítico marcado gera uma orientação em "Redobre a atenção nos próximos estágios:". O texto aparece logo abaixo da escolha, para você conferir.</p><p>Regular, Insuficiente e Ausente não geram texto sozinhos: marque os pontos críticos ou escreva uma observação.</p></div>';
+  CRIT.forEach(function(x,i){h+=cardHTML(ev,i);});
+  h+='<div class="field"><label for="obsG">Comentários (opcional, saem na devolutiva)</label><textarea id="obsG" data-obsg>'+esc(ev.obs)+'</textarea></div>';
+  h+='<button type="button" class="pchip" data-act="autoria" aria-pressed="'+ev.autoria+'"><i></i><span>Alerta de autoria, não pontua (texto igual ao de colega ou sem relação com o vivido)</span></button>';
+  h+=autoHTML('O aluno vai ler em "Comentários:"',ALERT,' id="autoAut"'+(ev.autoria?'':' hidden'));
+  h+='<p class="hint" id="pcount">'+countText(c.nprob)+'</p>';
+  return h;
+}
+function tplResumo(ev){
+  var c=calc(ev),h=headHTML(ev)+'<h2 class="who">'+esc(ev.nome||'Sem nome')+'</h2>';
+  if(!c.done){
+    h+='<div class="missing">Falta definir o nível em: '+c.pend.map(function(i){return '<button type="button" class="jump" data-jump="'+i+'">'+(i+1)+'. '+esc(CRIT[i].t)+'</button>';}).join(', ')+'.</div>';
+  }
+  h+='<div class="final-box"><span class="big">'+(c.done?fmt(c.fin):'...')+'</span><span class="of">/3,00</span><span class="of">Qualidade '+fmt(c.q)+(c.applies?' | desconto '+fmt(c.disc):'')+'</span></div>';
+  h+='<div class="tablewrap"><table class="sum" style="margin-top:14px"><thead><tr><th>Critério</th><th>Nível</th><th class="n">Pontos</th></tr></thead><tbody>'+
+    CRIT.map(function(x,i){var r=ev.ratings[i];return '<tr><td><button type="button" class="jump" data-jump="'+i+'">'+(i+1)+'. '+esc(x.t)+'</button></td><td>'+(r?LV[r].label:'')+'</td><td class="n">'+(r?fmt(Math.round(x.v*LV[r].pct/100))+'/'+fmt(x.v):'')+'</td></tr>';}).join('')+'</tbody></table></div>';
+  h+='<div class="prev"><h3>O que o aluno vai ler</h3><p class="hint">Os pontos fortes e as orientações vêm das caixas marcadas; as observações entram como você escreveu. Para mudar, toque no nome do critério na tabela acima.</p>';
+  if(c.applies){h+='<p><strong>'+esc(absenceText(ev,c))+'</strong></p>';}
+  var s=strengths(ev),ch=changes(ev),g=generalObs(ev);
+  if(s.length){h+='<h4>Continue assim:</h4>'+s.map(function(t){return '<p>&gt; '+esc(t)+'</p>';}).join('');}
+  h+='<h4>Redobre a atenção nos próximos estágios:</h4>';
+  h+=ch.length?ch.map(function(b){return '<h4>'+esc(b.t)+'</h4>'+b.lines.map(function(t){return '<p>'+esc(t)+'</p>';}).join('');}).join(''):'<p>Nenhum ponto crítico marcado.</p>';
+  if(g){h+='<h4>Comentários:</h4><p>'+esc(g)+'</p>';}
+  h+='</div>';
+  h+='<div class="actions"><button type="button" class="btn primary wide" data-act="pdf">Baixar PDF da devolutiva</button><button type="button" class="btn" data-act="openpdf">Abrir PDF em nova aba</button>'+
+    (canShareFiles()?'<button type="button" class="btn" data-act="share">Compartilhar PDF</button>':'')+
+    '<button type="button" class="btn" data-act="csv">Baixar planilha (CSV)</button><button type="button" class="btn" data-act="json">Baixar cópia (.json)</button><button type="button" class="btn danger wide" data-act="reset">Limpar as marcações deste aluno</button></div>';
+  return h;
+}
+
+/* Atualização */
+function refreshChrome(){
+  var ev=cur(),c=calc(ev);
+  $('#topQ').textContent=fmt(c.q);
+  $('#topFinal').textContent=c.done?fmt(c.fin):(c.n?'faltam '+(N-c.n):'...');
+  $('#topOf').hidden=!c.done;
+  $('#progFill').style.width=(100*c.n/N)+'%';
+  $('#progBar').setAttribute('aria-valuenow',c.n);
+  var st=$('#stepper');if(st){st.innerHTML=stepperHTML(ev,c);}
+  refreshStatus();
+  refreshNav();
+}
+function refreshStatus(){
+  var el=$('#status');if(!el){return;}
+  if(storageOk){el.className='status';el.textContent='Salvo neste aparelho. Para continuar em outro, baixe o PDF ou a cópia (.json) no Resumo.';}
+  else{el.className='status warn';el.textContent='Este navegador não está salvando os dados. Baixe o PDF e a cópia (.json) antes de fechar a página.';}
+}
+function refreshNav(){
+  var ev=cur(),p=$('#btnPrev'),n=$('#btnNext');
+  p.disabled=ev.view==='dados';
+  if(ev.view==='dados'){n.textContent='Avaliar critérios';}
+  else if(ev.view==='crit'){n.textContent=ev.cur<N-1?'Próximo critério':'Ver resumo';}
+  else{var nx=nextEval();n.textContent=nx?'Próximo aluno':'Ver lista de alunos';}
+}
+function growTA(t){t.style.height='auto';t.style.height=Math.max(88,t.scrollHeight+4)+'px';}
+function show(v,keep){
+  var ev=cur();ev.view=v;
+  var m=$('#main');
+  m.innerHTML=v==='dados'?tplDados(ev):v==='crit'?tplCrit(ev):tplResumo(ev);
+  $$('textarea',m).forEach(function(t){if(t.value){growTA(t);}});
+  refreshChrome();
+  if(!keep){window.scrollTo(0,0);}
+}
+function setCur(i){
+  var ev=cur();ev.cur=i;
+  $$('.card').forEach(function(k){k.classList.toggle('current',Number(k.getAttribute('data-i'))===i);});
+  refreshNav();
+}
+function scrollToCard(i){
+  var card=$('#card-'+i);if(!card){return;}
+  var top=card.getBoundingClientRect().top+window.pageYOffset-$('#topbar').offsetHeight-8;
+  window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+}
+function redrawCard(i){
+  var old=$('#card-'+i),tmp=document.createElement('div');
+  tmp.innerHTML=cardHTML(cur(),i);
+  old.parentNode.replaceChild(tmp.firstChild,old);
+  var ta=$('#o-'+i);if(ta&&ta.value){growTA(ta);}
+}
+function rate(i,lv){
+  var ev=cur();
+  if(ev.ratings[i]===lv){delete ev.ratings[i];}else{ev.ratings[i]=lv;}
+  ev.cur=i;redrawCard(i);setCur(i);
+  var b=$('#card-'+i+' .opt[data-lv="'+lv+'"]');if(b){b.focus({preventScroll:true});}
+  queueSave();refreshChrome();
+}
+function jumpTo(i){var ev=cur();ev.cur=i;show('crit');scrollToCard(i);}
+function nextEval(){var l=list(),k=l.map(function(x){return x.id;}).indexOf(store.current);return l[k+1]||null;}
+function openEval(id,view){store.current=id;saveNow();show(view||store.items[id].view||'dados');}
+function resetCurrent(){
+  var ev=cur();
+  if(!window.confirm('Limpar níveis, pontos críticos e observações de '+(ev.nome||'este aluno')+'? Os dados de registros ficam.')){return;}
+  ev.ratings={};ev.probs={};ev.obsc={};ev.obs='';ev.autoria=false;ev.cur=0;
+  saveNow();closePanel();show('crit');
+}
+function clearAll(){
+  if(!window.confirm('Apagar TODOS os alunos e avaliações deste aparelho? Esta ação não pode ser desfeita.')){return;}
+  var b=cur()||{};store.items={};var nv=addEval();nv.disc=b.disc||'';nv.prof=b.prof||'';saveNow();closePanel();show('dados');
+}
+
+/* Arquivos */
+function download(name,mime,text){downloadBlob(name,new Blob([text],{type:mime}));}
+function downloadBlob(name,blob){
+  var url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},60000);
+}
+function baseName(ev){return 'DC_Estagio_'+(slug(ev.nome)||'sem-nome')+'_'+todayISO();}
+function csvCell(v){
+  var s=String(v==null?'':v);
+  if(/^[=+\-@\t\r]/.test(s)){s="'"+s;}
+  return '"'+s.replace(/"/g,'""')+'"';
+}
+function buildCSV(l){
+  var head=['Disciplina','Professor(a)','Estagiário(a)','Local','Atividades que pedem diário','Sem registro','Datas sem registro','Observações livres','Obs. livres sem registro','Datas das obs. livres','Entregues com atraso','Obs. livres com atraso'];
+  CRIT.forEach(function(c,i){head.push((i+1)+'. '+c.t+' (nível)',(i+1)+'. pontos');});
+  head.push('Qualidade','Desconto','Nota final','Pontos críticos','Observações','Alerta de autoria');
+  var rows=[head];
+  l.forEach(function(ev){
+    var c=calc(ev),r=[ev.disc,ev.prof,ev.nome,ev.local,ev.esperadas,ev.ausentes,ev.datas,ev.olEsp,ev.olAus,ev.olDatas,ev.atraso,ev.olAtraso];
+    CRIT.forEach(function(x,i){var k=ev.ratings[i];r.push(k?LV[k].label:'',k?fmt(Math.round(x.v*LV[k].pct/100)):'');});
+    var probs=[],obs=[];
+    CRIT.forEach(function(x,i){x.p.forEach(function(p,j){if(ev.probs[i+LETTERS.charAt(j)]){probs.push((i+1)+LETTERS.charAt(j)+') '+p[0]);}});if(ev.obsc[i]){obs.push((i+1)+': '+ev.obsc[i]);}});
+    if(ev.obs.trim()){obs.push(ev.obs.trim());}
+    r.push(fmt(c.q),c.done?fmt(c.disc):'',c.done?fmt(c.fin):'incompleta',probs.join(' | '),obs.join(' | '),ev.autoria?'sim':'');
+    rows.push(r);
+  });
+  return '﻿'+rows.map(function(r){return r.map(csvCell).join(';');}).join('\r\n');
+}
+
+/* PDF (texto, fontes padrão Helvetica, sem bibliotecas) */
+var HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,
+ 556,556,556,556,556,556,556,556,556,556,
+ 278,278,584,584,584,556,1015,
+ 667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+ 278,278,278,469,556,333,
+ 556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,
+ 334,260,334,584];
+var HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
+ 556,556,556,556,556,556,556,556,556,556,
+ 333,333,584,584,584,611,975,
+ 722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+ 333,278,333,584,556,333,
+ 556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,
+ 389,280,389,584];
+function pdfSafe(s){
+  s=String(s==null?'':s).normalize('NFC')
+    .replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/↔/g,'<->').replace(/[–—]/g,'-')
+    .replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,'...')
+    .replace(/ /g,' ').replace(/\r/g,'').replace(/[\t\v\f]/g,' ');
+  var o='';
+  for(var i=0;i<s.length;i++){
+    var k=s.charCodeAt(i);
+    o+=(k===10||(k>=32&&k<127)||(k>=160&&k<256))?s.charAt(i):'?';
+  }
+  return o;
+}
+function pdfEsc(s){return s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');}
+function chW(ch,bold){
+  var k=ch.charCodeAt(0),t=bold?HB:HW;
+  if(k>=32&&k<=126){return t[k-32];}
+  var b=ch.normalize('NFD').charAt(0),kb=b.charCodeAt(0);
+  return (kb>=32&&kb<=126)?t[kb-32]:556;
+}
+function tw(s,size,bold){
+  var w=0;for(var i=0;i<s.length;i++){w+=chW(s.charAt(i),bold);}
+  return w*size/1000*1.01;
+}
+function pdfWrap(s,maxW,size,bold){
+  var out=[];
+  s.split('\n').forEach(function(par){
+    if(!par.trim()){out.push('');return;}
+    var line='';
+    par.split(/ +/).forEach(function(w){
+      if(!w){return;}
+      var t=line?line+' '+w:w;
+      if(tw(t,size,bold)<=maxW){line=t;return;}
+      if(line){out.push(line);line='';}
+      while(tw(w,size,bold)>maxW){
+        var i=1;while(i<w.length&&tw(w.slice(0,i+1),size,bold)<=maxW){i++;}
+        out.push(w.slice(0,i));w=w.slice(i);
+      }
+      line=w;
+    });
+    out.push(line);
+  });
+  return out;
+}
+var PW=595.28,PH=841.89,PM=40;
+function renderEval(ev,k){
+  var c=calc(ev),CW=PW-2*PM,LIM=PH-PM-14,pages=[],ops,y;
+  function f(n){return n.toFixed(2);}
+  function newPage(){ops=[];pages.push(ops);y=PM;}
+  function room(h){if(y+h>LIM){newPage();}}
+  function txt(s,x,base,size,bold,fill){ops.push('BT /'+(bold?'F2':'F1')+' '+f(size)+' Tf '+(fill||'0 g')+' 1 0 0 1 '+f(x)+' '+f(PH-base)+' Tm ('+pdfEsc(s)+') Tj ET');}
+  function rectF(x,top,w,h,fill){ops.push(fill+' '+f(x)+' '+f(PH-top-h)+' '+f(w)+' '+f(h)+' re f');}
+  function rectS(x,top,w,h,lw,g){ops.push(lw+' w '+g+' G '+f(x)+' '+f(PH-top-h)+' '+f(w)+' '+f(h)+' re S');}
+  function para(s,size,bold,x,w,fill){
+    size*=k;
+    pdfWrap(pdfSafe(s),w||CW,size,bold).forEach(function(l){var lh=size*1.36;room(lh);txt(l,x||PM,y+size,size,bold,fill);y+=lh;});
+  }
+  function center(s,size,bold){size*=k;pdfWrap(pdfSafe(s),CW,size,bold).forEach(function(l){room(size*1.4);txt(l,(PW-tw(l,size,bold))/2,y+size,size,bold);y+=size*1.4;});}
+  function band(s){var h=17*k;room(h+30*k);rectF(PM,y,CW,h,'0.15 g');txt(pdfSafe(s),PM+6,y+h*0.72,10*k,true,'1 g');y+=h+4*k;}
+
+  newPage();
+  center('DEVOLUTIVA DOS DIÁRIOS DE CAMPO',13,true);
+  var sub=[ev.disc.trim(),ev.prof.trim()].filter(Boolean).join(' | ');
+  if(sub){center(sub,9,false);}
+  y+=6*k;
+  para('Estagiário(a): '+(ev.nome||'(sem nome)'),11,true);
+  para('Local: '+(ev.local||'(não informado)'),10,false);
+  y+=5*k;
+  var bh=28*k;rectF(PM,y,CW,bh,'0.86 g');rectS(PM,y,CW,bh,1.2,'0');
+  txt(pdfSafe('NOTA DOS DIÁRIOS DE CAMPO (máx. 3,00)'),PM+8,y+bh*0.64,11.5*k,true);
+  var sc=c.done?fmt(c.fin):'incompleta';
+  txt(sc,PM+CW-10-tw(sc,17*k,true),y+bh*0.7,17*k,true);
+  y+=bh+4*k;
+  if(c.applies){para('Qualidade dos registros entregues: '+fmt(c.q)+'   |   '+(c.la>0||c.lt>0?'Desconto por registro ausente ou atrasado: ':'Desconto por atividade sem registro: ')+fmt(c.disc),9.5,false);}
+  y+=4*k;
+  var RH=15.5*k,c2=CW-170,c3=90;
+  function row(a,b,d,head){
+    room(RH);
+    if(head){rectF(PM,y,CW,RH,'0.15 g');}
+    rectS(PM,y,CW,RH,0.6,'0.5');
+    var fill=head?'1 g':'0 g',base=y+RH*0.7,sz=9.5*k;
+    txt(pdfSafe(a),PM+6,base,sz,head,fill);
+    txt(pdfSafe(b),PM+c2+(c3-tw(pdfSafe(b),sz,true))/2,base,sz,true,fill);
+    txt(pdfSafe(d),PM+CW-6-tw(pdfSafe(d),sz,head),base,sz,head,fill);
+    y+=RH;
+  }
+  row('Critério','Nível','Pontos',true);
+  CRIT.forEach(function(x,i){var r=ev.ratings[i];row((i+1)+'. '+x.t,r?LV[r].label:'',r?fmt(Math.round(x.v*LV[r].pct/100))+'/'+fmt(x.v):'',false);});
+  y+=8*k;
+  if(c.applies){para(absenceText(ev,c),10,true);y+=6*k;}
+  var s=strengths(ev),ch=changes(ev),g=generalObs(ev);
+  if(s.length){band('Continue assim:');s.forEach(function(t){para('> '+t,10,false);});y+=7*k;}
+  band('Redobre a atenção nos próximos estágios:');
+  if(ch.length){
+    ch.forEach(function(b){
+      room(40*k);para(b.t,9.5,true);
+      b.lines.forEach(function(t){para(t,10,false);});
+      y+=3*k;
+    });
+  }else{para('> Nenhum ponto crítico foi marcado. Seria bom manter o padrão.',10,false);}
+  y+=6*k;
+  if(g){band('Comentários:');para(g,10,false);y+=6*k;}
+  y+=2*k;para(FOOT,8.5,false,PM,CW,'0.25 g');
+  return pages;
+}
+function buildPDF(l){
+  var pages=[];
+  l.forEach(function(ev){
+    var p=renderEval(ev,1);
+    p.forEach(function(ops,j){
+      var foot=pdfSafe('Diários de campo | '+(ev.nome||'sem nome')+(p.length>1?' | página '+(j+1)+' de '+p.length:''));
+      ops.push('BT /F1 8 Tf 0.4 g 1 0 0 1 '+PM+' 24 Tm ('+pdfEsc(foot)+') Tj ET');
+      pages.push(ops);
+    });
+  });
+  var n=pages.length,objs=[],kids=[];
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  for(var i=0;i<n;i++){kids.push((6+2*i)+' 0 R');}
+  objs[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+n+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pages.forEach(function(p,i){
+    var s=p.join('\n');
+    objs[5+2*i]='<< /Length '+s.length+' >>\nstream\n'+s+'\nendstream';
+    objs[6+2*i]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Contents '+(5+2*i)+' 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>';
+  });
+  var out='%PDF-1.4\n',offs=[];
+  for(var q=1;q<objs.length;q++){offs[q]=out.length;out+=q+' 0 obj\n'+objs[q]+'\nendobj\n';}
+  if(l.length===1){out+=DATA_TAG+packData(l[0])+'\n';}
+  var xr=out.length;
+  out+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+  for(var w=1;w<objs.length;w++){out+=('0000000000'+offs[w]).slice(-10)+' 00000 n \n';}
+  out+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  var arr=new Uint8Array(out.length);
+  for(var z=0;z<out.length;z++){arr[z]=out.charCodeAt(z)&255;}
+  return new Blob([arr],{type:'application/pdf'});
+}
+function okIncomplete(ev){
+  var c=calc(ev);
+  return c.done||window.confirm('Faltam '+(N-c.n)+' critérios. Gerar a devolutiva incompleta mesmo assim?');
+}
+function exportPDF(){
+  var ev=cur();if(!okIncomplete(ev)){return;}
+  try{downloadBlob(baseName(ev)+'.pdf',buildPDF([ev]));toast('PDF gerado. Procure na pasta Downloads.');}
+  catch(e){toast('Não foi possível gerar o PDF neste navegador.');}
+}
+function exportPDFAll(){
+  var l=list().filter(function(ev){return calc(ev).done;});
+  if(!l.length){toast('Nenhuma avaliação completa ainda.');return;}
+  try{downloadBlob('DC_Estagio_devolutivas_'+todayISO()+'.pdf',buildPDF(l));toast('PDF com '+l.length+(l.length===1?' devolutiva.':' devolutivas.'));}
+  catch(e){toast('Não foi possível gerar o PDF neste navegador.');}
+}
+function canShareFiles(){
+  try{
+    if(!navigator.share||!navigator.canShare||typeof File==='undefined'){return false;}
+    var mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+    return mobile&&navigator.canShare({files:[new File(['x'],'t.pdf',{type:'application/pdf'})]});
+  }catch(e){return false;}
+}
+function sharePDF(){
+  var ev=cur();if(!okIncomplete(ev)){return;}
+  try{
+    var file=new File([buildPDF([ev])],baseName(ev)+'.pdf',{type:'application/pdf'});
+    navigator.share({files:[file],title:TITLE}).catch(function(e){if(!e||e.name!=='AbortError'){toast('O compartilhamento falhou. Use "Abrir PDF em nova aba".');}});
+  }catch(e){toast('O compartilhamento falhou. Use "Abrir PDF em nova aba".');}
+}
+function openPDF(){
+  var ev=cur();if(!okIncomplete(ev)){return;}
+  var url=URL.createObjectURL(buildPDF([ev])),w=null;
+  try{w=window.open(url,'_blank');}catch(e){w=null;}
+  if(!w){toast('O navegador bloqueou a nova aba. Tente "Baixar PDF".');}
+  setTimeout(function(){URL.revokeObjectURL(url);},180000);
+}
+function backupObj(l){return {app:APP,version:2,items:l};}
+/* Dados da avaliação gravados dentro do PDF, para reabrir em outro aparelho */
+var DATA_TAG='%DCDADOS ';
+function packData(ev){
+  var copy=JSON.parse(JSON.stringify(ev));delete copy.aviso;
+  var bytes=new TextEncoder().encode(JSON.stringify(backupObj([copy]))),s='';
+  for(var i=0;i<bytes.length;i++){s+=String.fromCharCode(bytes[i]);}
+  return btoa(s);
+}
+function readData(buf){
+  var bytes=new Uint8Array(buf),s='';
+  for(var i=0;i<bytes.length;i+=8192){s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));}
+  if(s.slice(0,1024).indexOf('%PDF-')<0){return new TextDecoder('utf-8').decode(bytes);}
+  var a=s.lastIndexOf('\n'+DATA_TAG);
+  if(a<0){return null;}
+  var m=/^[A-Za-z0-9+\/=]+/.exec(s.slice(a+1+DATA_TAG.length));
+  try{
+    var raw=atob(m[0]),arr=new Uint8Array(raw.length);
+    for(var j=0;j<raw.length;j++){arr[j]=raw.charCodeAt(j);}
+    return new TextDecoder('utf-8').decode(arr);
+  }catch(e){return '';}
+}
+function importText(text){
+  if(text===null){window.alert('Este PDF não traz os dados da avaliação. Só dá para reabrir o PDF baixado desta versão da página, sem ter sido impresso ou salvo de novo. Use o arquivo .json, se houver.');return;}
+  var d;
+  try{d=JSON.parse(text);}catch(e){toast('Arquivo ilegível.');return;}
+  if(!d||d.app!==APP||!Array.isArray(d.items)||!d.items.length){toast('Este arquivo é de outro formulário.');return;}
+  if(d.items.length>1){window.alert('Este arquivo reúne várias avaliações. Abra o arquivo de um aluno por vez.');return;}
+  var x=normEval(d.items[0]),old=store.items[x.id],base=cur();
+  if(old&&hasWork(old)&&!window.confirm('Já há marcações de '+(old.nome||'este aluno')+' neste aparelho. Substituir pelas do arquivo?')){
+    closePanel();openEval(old.id,'dados');return;
+  }
+  if(old&&!x.aviso){x.aviso=old.aviso;}
+  if(base){x.disc=x.disc||base.disc;x.prof=x.prof||base.prof;}
+  store.items[x.id]=x;store.current=x.id;
+  list().forEach(function(ev){if(ev.id!==x.id&&isBlank(ev)){delete store.items[ev.id];}});
+  saveNow();closePanel();show('dados');
+  toast('Avaliação de '+(x.nome||'aluno sem nome')+' aberta.');
+}
+
+/* Lista de alunos */
+function statusOf(ev){
+  var c=calc(ev);
+  if(c.done){return 'Nota '+fmt(c.fin)+(c.applies?' (qualidade '+fmt(c.q)+')':'');}
+  return c.n?'Faltam '+(N-c.n)+' critérios':'Não iniciada';
+}
+function renderPanel(){
+  var h='<div class="panel-head"><h2 id="panelTitle">Alunos</h2><button type="button" class="btn" id="panelClose">Fechar</button></div>';
+  list().forEach(function(ev){
+    h+='<div class="saved'+(ev.id===store.current?' current':'')+'"><h3>'+esc(ev.nome||'Sem nome')+'</h3><p>'+esc(ev.local)+(ev.local?' | ':'')+statusOf(ev)+'</p><div class="row"><button type="button" class="btn" data-p="open" data-id="'+ev.id+'">Abrir</button><button type="button" class="btn danger" data-p="del" data-id="'+ev.id+'">Excluir</button></div></div>';
+  });
+  h+='<div class="panel-tools"><button type="button" class="btn primary" data-p="new">Adicionar aluno</button><button type="button" class="btn" data-p="import">Abrir avaliação (.json ou .pdf)</button><button type="button" class="btn" data-p="pdfall">PDF com todas as devolutivas prontas</button><button type="button" class="btn" data-p="csvall">Planilha com todas as avaliações (CSV)</button><button type="button" class="btn danger" data-p="clearall">Apagar tudo deste aparelho</button></div>';
+  $('#panel').innerHTML=h;
+}
+function openPanel(){renderPanel();$('#overlay').hidden=false;document.body.style.overflow='hidden';var b=$('#panelClose');if(b){b.focus();}}
+function closePanel(){$('#overlay').hidden=true;document.body.style.overflow='';}
+function toast(msg){
+  var t=$('#toast');t.textContent=msg;t.hidden=false;
+  clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true;},5500);
+}
+
+/* Eventos */
+document.addEventListener('click',function(e){
+  var t=e.target,ev=cur();
+  var opt=t.closest('.opt');
+  if(opt){rate(Number(opt.closest('.card').getAttribute('data-i')),opt.getAttribute('data-lv'));return;}
+  var pr=t.closest('[data-prob]');
+  if(pr){
+    var k=pr.getAttribute('data-prob');
+    if(ev.probs[k]){delete ev.probs[k];}else{ev.probs[k]=true;}
+    pr.setAttribute('aria-pressed',!!ev.probs[k]);
+    $('[data-auto="'+k+'"]').hidden=!ev.probs[k];
+    setCur(Number(k.charAt(0)));
+    $('#pcount').textContent=countText(Object.keys(ev.probs).length);
+    queueSave();return;
+  }
+  var tog=t.closest('.obs-toggle');
+  if(tog){
+    var card=tog.closest('.card'),i=Number(card.getAttribute('data-i'));
+    $('.obs',card).hidden=false;tog.hidden=true;setCur(i);$('#o-'+i).focus();return;
+  }
+  var st=t.closest('.step');
+  if(st){show(st.getAttribute('data-view'));queueSave();return;}
+  var jp=t.closest('[data-jump]');
+  if(jp){jumpTo(Number(jp.getAttribute('data-jump')));return;}
+  var act=t.closest('[data-act]');
+  if(act){
+    var a=act.getAttribute('data-act');
+    if(a==='pdf'){exportPDF();}
+    else if(a==='share'){sharePDF();}
+    else if(a==='openpdf'){openPDF();}
+    else if(a==='csv'){download(baseName(ev)+'.csv','text/csv;charset=utf-8',buildCSV([ev]));toast('Planilha baixada.');}
+    else if(a==='json'){download(baseName(ev)+'.json','application/json',JSON.stringify(backupObj([ev]),null,2));toast('Cópia baixada.');}
+    else if(a==='reset'){resetCurrent();}
+    else if(a==='import'){$('#fileIn').click();}
+    else if(a==='autoria'){ev.autoria=!ev.autoria;act.setAttribute('aria-pressed',ev.autoria);$('#autoAut').hidden=!ev.autoria;queueSave();}
+    return;
+  }
+  var p=t.closest('[data-p]');
+  if(p){
+    var w=p.getAttribute('data-p'),id=p.getAttribute('data-id');
+    if(w==='open'){closePanel();openEval(id);}
+    else if(w==='new'){addEval();saveNow();closePanel();show('dados');$('#f-nome').focus();}
+    else if(w==='del'){
+      var tg=store.items[id];
+      if(tg&&window.confirm('Excluir "'+(tg.nome||'Sem nome')+'" e a avaliação? Esta ação não pode ser desfeita.')){
+        delete store.items[id];
+        if(store.current===id){if(list().length){store.current=list()[0].id;}else{var n2=addEval();n2.disc=tg.disc;n2.prof=tg.prof;}saveNow();closePanel();show('dados');return;}
+        saveNow();renderPanel();
+      }
+    }
+    else if(w==='import'){$('#fileIn').click();}
+    else if(w==='pdfall'){exportPDFAll();}
+    else if(w==='csvall'){download('DC_Estagio_todos_'+todayISO()+'.csv','text/csv;charset=utf-8',buildCSV(list()));toast('Planilha baixada.');}
+    else if(w==='clearall'){clearAll();}
+    return;
+  }
+  if(t.closest('#panelClose')||t===$('#overlay')){closePanel();}
+});
+document.addEventListener('input',function(e){
+  var t=e.target,ev=cur();
+  if(t.matches('textarea[data-obsc]')){
+    var i=t.getAttribute('data-obsc');
+    if(t.value.trim()){ev.obsc[i]=t.value;}else{delete ev.obsc[i];}
+    growTA(t);queueSave();
+  }else if(t.matches('textarea[data-obsg]')){ev.obs=t.value;growTA(t);queueSave();}
+  else if(t.matches('[data-f]')){
+    var fk=t.getAttribute('data-f'),before=ev[fk];ev[fk]=t.value;
+    if(fk==='disc'||fk==='prof'){list().forEach(function(o){if(o!==ev&&o[fk]===before){o[fk]=t.value;}});}
+    var r=$('#result');if(r){r.textContent=resultText(ev);$('#absAuto').innerHTML=absenceAuto(ev);}
+    queueSave();refreshChrome();
+  }
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('#overlay').hidden){closePanel();}});
+$('#btnMenu').addEventListener('click',openPanel);
+$('#btnPrev').addEventListener('click',function(){
+  var ev=cur();
+  if(ev.view==='crit'){if(ev.cur>0){setCur(ev.cur-1);scrollToCard(ev.cur);}else{show('dados');}}
+  else if(ev.view==='resumo'){show('crit');scrollToCard(ev.cur);}
+  queueSave();
+});
+$('#btnNext').addEventListener('click',function(){
+  var ev=cur();
+  if(ev.view==='dados'){ev.cur=0;show('crit');}
+  else if(ev.view==='crit'){if(ev.cur<N-1){setCur(ev.cur+1);scrollToCard(ev.cur);}else{show('resumo');}}
+  else{var nx=nextEval();if(nx){saveNow();openEval(nx.id,calc(nx).done?'resumo':'dados');}else{openPanel();return;}}
+  queueSave();
+});
+$('#fileIn').addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f){return;}
+  var rd=new FileReader();
+  rd.onload=function(){importText(readData(rd.result));};
+  rd.readAsArrayBuffer(f);this.value='';
+});
+window.addEventListener('pagehide',saveNow);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'){saveNow();}});
+
+/* Início */
+loadStore();
+if(!store.current||!store.items[store.current]){
+  if(list().length){store.current=list()[0].id;}else{addEval();}
+}
+show(cur().view,true);
+if(storageOk){saveNow();}
+})();
+</script>
+</body>
+</html>
